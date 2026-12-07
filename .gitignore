@@ -1,3 +1,7 @@
+.direnv
+.DS_Store
+.ghc.environment.*
+cabal.project.local*
 dist-newstyle
 result
-result-doc
+result-*

@@ -11,12 +11,12 @@ author:               Robert W. Pearce <me@robertwpearce.com>
 maintainer:           Robert W. Pearce <me@robertwpearce.com>
 copyright:            2021 Robert W. Pearce
 category:             Data, Text, Web
-extra-source-files:   CHANGELOG.md
-                    , README.md
+extra-doc-files:      CHANGELOG.md
+extra-source-files:   README.md
 
 source-repository head
   type:     git
-  location: git://github.com/rpearce/slugger.git
+  location: https://github.com/rpearce/slugger.git
 
 flag dev
   description: Use development settings

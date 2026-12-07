@@ -1,68 +1,73 @@
 name: CI
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+
+# Least-privilege default: nothing here needs more than read access.
+permissions:
+  contents: read
 
 jobs:
   build-nix:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32.1.0
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
           extra_nix_config: |
-            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
-            allow-import-from-derivation = true
             auto-optimise-store = true
             experimental-features = nix-command flakes
-            substituters = https://cache.nixos.org https://cache.iog.io https://cache.zw3rk.com
-            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= loony-tools:pr9m4BkM/5/eSTZlkQyRt57Jz7OMBxNSUiMC4FkcNfk=
 
       - name: Build with cachix
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@v18.0.0
         with:
           name: slugger
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
-      - run: nix build --accept-flake-config
+      # Builds slugger and runs its tests (checks.slugger), and evaluates the
+      # rest of the flake.
+      - run: nix flake check --print-build-logs
 
   build-haskell:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       matrix:
-        cabal: ["3.4", "3.6.2", "3.8"]
-        ghc: ["8.6.5", "8.8.4", "8.10.5", "9.0.1", "9.2.5", "9.4.4"]
-        os: [ubuntu-latest, macOS-latest]
+        ghc: ["9.4", "9.6", "9.8", "9.10", "9.12", "9.14"]
       fail-fast: false
-    env:
-      CONFIG: "--enable-tests --enable-benchmarks"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
-      - uses: haskell/actions/setup@v2
+      - uses: haskell-actions/setup@v2.12.1
         id: setup-haskell-cabal
         with:
           ghc-version: ${{ matrix.ghc }}
-          cabal-version: ${{ matrix.cabal }}
+          cabal-version: latest
 
       - run: cabal v2-update
-      - run: cabal v2-freeze $CONFIG
+      # Writes cabal.project.local, so every later cabal step includes the
+      # test suite and benchmarks.
+      - run: cabal v2-configure --enable-tests --enable-benchmarks
+      - run: cabal v2-freeze
 
-      - uses: actions/cache@v6
+      - uses: actions/cache@v6.1.0
         with:
           path: |
             ${{ steps.setup-haskell-cabal.outputs.cabal-store }}
             dist-newstyle
-          key: ${{ runner.os }}-${{ matrix.ghc }}-${{ hashFiles('cabal.project.freeze') }}
+          key: ${{ runner.os }}-${{ steps.setup-haskell-cabal.outputs.ghc-version }}-${{ hashFiles('cabal.project.freeze') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.ghc }}-
-      - run: cabal v2-build all $CONFIG
-      - run: cabal v2-test all $CONFIG
-      - run: cabal v2-haddock lib:slugger $CONFIG
-      - run: cabal v2-haddock slugger-test $CONFIG
+            ${{ runner.os }}-${{ steps.setup-haskell-cabal.outputs.ghc-version }}-
+      - run: cabal v2-build all
+      - run: cabal v2-test all
+      - run: cabal v2-haddock lib:slugger
+      - run: cabal v2-haddock slugger-test
       - run: cabal v2-sdist
+      # Catches metadata problems Hackage would reject on upload.
+      - run: cabal check
