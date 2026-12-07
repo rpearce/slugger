@@ -50,6 +50,11 @@ jobs:
           ghc-version: ${{ matrix.ghc }}
           cabal-version: latest
 
+      # GHC 9.4 links with the gold linker (-fuse-ld=gold), which Ubuntu 26.04
+      # no longer ships with binutils. Newer GHCs don't use gold.
+      - if: matrix.ghc == '9.4'
+        run: sudo apt-get update && sudo apt-get install -y binutils-gold
+
       - run: cabal v2-update
       # Writes cabal.project.local, so every later cabal step includes the
       # test suite and benchmarks.
