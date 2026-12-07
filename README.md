@@ -69,6 +69,10 @@ additional languages.
 
 ## Development
 
+You need [nix](https://nixos.org/download.html) with
+[flakes](https://nixos.wiki/wiki/Flakes) enabled. Everything comes from the
+pinned nixpkgs and its binary cache, so there are no extra caches to trust.
+
 Try the project executable via a nix flake app:
 
 ```sh
@@ -76,17 +80,33 @@ Try the project executable via a nix flake app:
 testing-1-2-3
 ```
 
-Get into a nix dev environment:
+Get into a nix dev environment (GHC with slugger's dependencies, `cabal`,
+Haskell Language Server, `hlint`, `ormolu` and a Hoogle database for `.ghci`'s
+`:hoogle` and `:doc`):
 
 ```sh
 λ nix develop
 [nix]λ
 ```
 
-Build the project:
+Build the project, which also runs the tests and builds the Haddock docs:
 
 ```sh
 [nix]λ nix build
+```
+
+Check the flake (builds and tests slugger) and format the Nix files:
+
+```sh
+[nix]λ nix flake check
+[nix]λ nix fmt
+```
+
+After changing dependencies in `slugger.cabal`, regenerate the Nix derivation
+that `flake.nix` builds:
+
+```sh
+[nix]λ cabal2nix . > slugger.nix
 ```
 
 Run the tests from the shell:
@@ -106,3 +126,30 @@ Run the tests from GHCi:
 [ghci]λ :reload
 [ghci]λ :main
 ```
+
+### Editor integration (HLS)
+
+[Haskell Language Server](https://github.com/haskell/haskell-language-server)
+needs to run inside the nix dev shell, which provides the matching GHC,
+slugger's dependencies, HLS and `hlint`. Two ways to wire that up:
+
+* **VS Code: Nix Env Selector (simplest).** Install the [Nix Env
+  Selector](https://marketplace.visualstudio.com/items?itemName=arrterian.nix-env-selector)
+  extension. This repo's `.vscode/settings.json` already points it at
+  `shell.nix`, which re-exports the flake's dev shell.
+* **Any editor or terminal: direnv.** Install [`direnv`](https://direnv.net)
+  and [`nix-direnv`](https://github.com/nix-community/nix-direnv), then run
+  `direnv allow` in this directory. The bundled `.envrc` (`use flake`) loads
+  the dev shell in your terminal and in any editor with direnv integration
+  (Emacs `envrc`, vim, etc.).
+
+Both reuse the single dev shell defined in `flake.nix`. The dev shell doesn't
+build slugger itself, so it still loads while the code doesn't compile.
+
+On first open, VS Code recommends the
+[Haskell](https://marketplace.visualstudio.com/items?itemName=haskell.haskell)
+and Nix Env Selector extensions. `.vscode/settings.json` sets
+`haskell.manageHLS` to `"PATH"` so the Haskell extension uses HLS from the dev
+shell rather than downloading its own. That HLS bundles **hlint**, so lint
+diagnostics and "Apply hint" code actions appear automatically. Add a
+`.hlint.yaml` at the repo root to customize the hlint rules.
