@@ -8,7 +8,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'cachix/cachix-action@v18.0.0'
         - 'cachix/install-nix-action@v32.1.1'
-        - 'haskell-actions/setup@v2.13.0'
+        - 'haskell-actions/setup@v2.13.1'
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'
@@ -30,8 +30,8 @@ dependencies:
         commit: 'sha1-f0447bf06aa65bf41cbcb8dc59be1676534b620c'
         owner_id: 36824654
         repo_id: 212301524
-    'haskell-actions/setup@v2.13.0':
-        ref: 'v2.13.0'
-        commit: 'sha1-32491538473d282b03c60123adbd44def9677079'
+    'haskell-actions/setup@v2.13.1':
+        ref: 'v2.13.1'
+        commit: 'sha1-9f3ac506801e8cf9661c4418b85eac599d33e426'
         owner_id: 75048950
         repo_id: 623796603
